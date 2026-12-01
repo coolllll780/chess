@@ -30,7 +30,7 @@ export class ChessRoom {
    if(this.state.players.some(p=>p.playerId===msg.playerId)){player.playerId=msg.playerId;player.name=msg.name||"Player";player.color=this.state.players.find(p=>p.playerId===msg.playerId).color}
    else if(this.state.players.length<2){player.playerId=String(msg.playerId||crypto.randomUUID());player.name=String(msg.name||"Player").slice(0,18);player.color=this.state.players.length===0?"w":"b";this.state.players.push({playerId:player.playerId,name:player.name,rating:Number(msg.rating)||1000,color:player.color})}
    else{ws.send(JSON.stringify({type:"error",message:"This room is full"}));ws.close();return}
-   await this.save();ws.send(JSON.stringify({type:"joined",color:player.color,players:this.state.players.length,opponent:this.state.players.find(p=>p.playerId!==player.playerId)||null,fen:this.state.fen,moves:this.state.moves}));this.broadcast({type:"state",fen:this.state.fen,moves:this.state.moves,players:this.state.players.length});return;
+   await this.save();ws.send(JSON.stringify({type:"joined",color:player.color,players:this.state.players.length,opponent:this.state.players.find(p=>p.playerId!==player.playerId)||null,fen:this.state.fen,moves:this.state.moves}));this.broadcast({type:"opponent-joined",opponent:{playerId:player.playerId,name:player.name,rating:this.state.players.find(p=>p.playerId===player.playerId)?.rating??1000,color:player.color},players:this.state.players.length});this.broadcast({type:"state",fen:this.state.fen,moves:this.state.moves,players:this.state.players.length});return;
   }
   if(!player.playerId)return;
   if(msg.type==="chat"){const text=String(msg.text||"").slice(0,180);if(text)this.broadcast({type:"chat",name:player.name,text});return}
