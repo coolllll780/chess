@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chess-arena-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "ChessRoom" }]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ChessRoom"] }
+  ],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chess-arena", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+  ]
+}
