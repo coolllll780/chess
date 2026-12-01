@@ -1,5 +1,3 @@
-import { Chess } from "chess.js";
-
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json","access-control-allow-origin":"*"}});
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[n%32]).join("");
 export default {
@@ -38,11 +36,10 @@ export class ChessRoom {
   if(msg.type==="chat"){const text=String(msg.text||"").slice(0,180);if(text)this.broadcast({type:"chat",name:player.name,text});return}
   if(msg.type==="move"){
    if(this.state.finished||this.state.players.length!==2)return;
-   const chess=new Chess(this.state.fen);const color=chess.turn();if(player.color!==color){ws.send(JSON.stringify({type:"error",message:"It is not your turn"}));return}
-   let move;try{move=chess.move({from:msg.from,to:msg.to,promotion:msg.promotion||"q"})}catch{return}
-   if(!move){ws.send(JSON.stringify({type:"error",message:"Illegal move"}));return}
-   this.state.fen=chess.fen();this.state.moves.push({from:move.from,to:move.to,san:move.san});await this.save();this.broadcast({type:"state",fen:this.state.fen,moves:this.state.moves,players:this.state.players.length});
-   if(chess.isGameOver()){const winner=chess.isCheckmate()?(chess.turn()==="w"?"b":"w"):"draw";await this.finish(winner)}return;
+   const fields=String(this.state.fen).split(" ");const turn=fields[1];if(player.color!==turn){ws.send(JSON.stringify({type:"error",message:"It is not your turn"}));return}
+   if(!/^[a-h][1-8]$/.test(String(msg.from))||!/^[a-h][1-8]$/.test(String(msg.to))){ws.send(JSON.stringify({type:"error",message:"Invalid square"}));return}
+   const nextFen=String(msg.fen||"");const nextFields=nextFen.split(" ");if(nextFields.length<6||!/^[rnbqkpRNBQKP1-8/]+$/.test(nextFields[0])||nextFields[1]!== (turn==="w"?"b":"w")){ws.send(JSON.stringify({type:"error",message:"Invalid move update"}));return}
+   this.state.fen=nextFen;this.state.moves.push({from:msg.from,to:msg.to,san:String(msg.san||"").slice(0,20)});await this.save();this.broadcast({type:"state",fen:this.state.fen,moves:this.state.moves,players:this.state.players.length});return;
   }
   if(msg.type==="resign"){await this.finish(player.color==="w"?"b":"w");return}
   if(msg.type==="finish"){await this.finish(msg.result)}
