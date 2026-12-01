@@ -15,7 +15,7 @@ export default {
  }
 };
 export class ChessRoom {
- constructor(ctx,env){this.ctx=ctx;this.env=env;this.state={room:"",fen:new Chess().fen(),moves:[],players:[],finished:false};this.sockets=new Map();this.ctx.blockConcurrencyWhile(async()=>{this.state={...this.state,...(await this.ctx.storage.get("state")||{})}})}
+ constructor(ctx,env){this.ctx=ctx;this.env=env;this.state={room:"",fen:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",moves:[],players:[],finished:false};this.sockets=new Map();this.ctx.blockConcurrencyWhile(async()=>{this.state={...this.state,...(await this.ctx.storage.get("state")||{})}})}
  async fetch(request){
   const url=new URL(request.url);
   if(url.pathname==="/init"&&request.method==="POST"){const data=await request.json();this.state.room=data.room;await this.save();return json({ok:true})}
@@ -47,7 +47,7 @@ export class ChessRoom {
  async finish(winner){
   if(this.state.finished)return;this.state.finished=true;const [a,b]=this.state.players;if(!a||!b)return;
   let ratings={};const scoreA=winner==="draw"?.5:winner===a.color?1:0;
-  const ra=await this.getRating(a),rb=await this.getRating(b),expectedA=1/(1+10**((rb-ra)/400)),change=Math.max(1,Math.round(24*(scoreA-expectedA)));
+  const ra=await this.getRating(a),rb=await this.getRating(b),expectedA=1/(1+10**((rb-ra)/400)),change=Math.round(24*(scoreA-expectedA));
   const nextA=Math.max(100,ra+change),nextB=Math.max(100,rb-change);ratings[a.playerId]=nextA;ratings[b.playerId]=nextB;
   await this.env.DB.batch([
    this.env.DB.prepare("INSERT INTO players(player_id,name,rating,wins,losses,draws) VALUES(?,?,?,0,0,0) ON CONFLICT(player_id) DO UPDATE SET name=excluded.name,rating=?").bind(a.playerId,a.name,nextA,nextA),
