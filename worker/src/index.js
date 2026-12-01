@@ -13,7 +13,7 @@ export default {
   if(url.pathname.startsWith("/api/profile/")){const id=decodeURIComponent(url.pathname.split("/").pop());const row=await env.DB.prepare("SELECT player_id,name,rating,wins,losses,draws FROM players WHERE player_id=?").bind(id).first();return json(row?{...row}:{rating:1000,stats:{wins:0,losses:0,draws:0}})}
   if(url.pathname==="/api/leaderboard"){const {results}=await env.DB.prepare("SELECT player_id,name,rating,wins,losses,draws FROM players ORDER BY rating DESC LIMIT 10").all();return json({players:results||[]})}
   if(url.pathname.startsWith("/ws/")){const room=url.pathname.split("/").pop().toUpperCase();if(!/^[A-Z0-9]{6}$/.test(room))return new Response("Invalid room",{status:400});return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(request)}
-  return new Response("Chess Arena API is running",{headers:{"content-type":"text/plain"}});
+  return env.ASSETS.fetch(request);
  }
 };
 export class ChessRoom {
